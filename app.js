@@ -4,7 +4,7 @@ const HUES = [340,10,40,100,150,180,205,230,260,285,310,0];
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let DIARY = {}, THEME = {cover: {}, paper: ''}, year = NOW, stack = ['s0'], fails = 0, locked = false, tab = 'photo';
+let DIARY = {}, THEME = {cover: {}, paper: ''}, year = NOW, stack = ['s0'], fails = 0, locked = false, tab = 'photo', order = 'new';
 
 /* ---------- 비밀번호 복호화 (PBKDF2 → AES-GCM) ---------- */
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -45,7 +45,7 @@ $('back').onclick = () => { stack.pop(); show(stack.pop()); };
 const box = $('box');
 function initYears() {
   box.innerHTML = '';
-  for (let y = NOW; y >= START; y--) { const e = h('div', 'yr', y); e.dataset.y = y; box.appendChild(e); }
+  for (let y = NOW; y >= START; y--) { const e = h('div', 'yr'), n = h('span', '', y); n.dataset.y = y; e.append(n); box.appendChild(e); }
   box.scrollTop = 0; sync();
 }
 function sync() {
@@ -55,7 +55,8 @@ function sync() {
 }
 box.addEventListener('scroll', sync);
 box.onclick = ev => {
-  const y = +ev.target.dataset.y; if (!y) return;
+  const y = +ev.target.dataset.y;
+  if (!y) { openAlbum(); return; }
   if (y === year) openYear(); else box.scrollTo({top: (NOW - y) * 60, behavior: 'smooth'});
 };
 
@@ -164,16 +165,18 @@ $('jump').onclick = () => {
 $('panel').onclick = e => { if (e.target === $('panel')) $('panel').classList.remove('on'); };
 
 /* ---------- 앨범 (사진 · 영상 · 링크 모아보기) ---------- */
-$('alb').onclick = () => { show('s4'); renderAlbum(); };
+function openAlbum() { show('s4'); renderAlbum(); }
 function renderAlbum() {
   const tabs = $('tabs'), grid = $('grid'); tabs.innerHTML = ''; grid.innerHTML = '';
   [['photo', '사진'], ['video', '영상'], ['link', '링크']].forEach(([t, n]) => {
     const s = h('span', t === tab ? 'on' : '', n); s.onclick = () => { tab = t; renderAlbum(); }; tabs.append(s);
   });
+  const so = h('span', 'sort', order === 'new' ? '최신순' : '오래된순'); so.onclick = () => { order = order === 'new' ? 'old' : 'new'; renderAlbum(); }; tabs.append(so);
   grid.className = 'grid' + (tab === 'link' ? ' links' : '');
-  Object.keys(DIARY).sort().reverse().forEach(key => {
+  const dir = order === 'new' ? -1 : 1;
+  Object.keys(DIARY).sort((a, b) => dir * (a < b ? -1 : a > b ? 1 : 0)).forEach(key => {
     const [y, m] = key.split('-').map(Number);
-    Object.keys(DIARY[key]).map(Number).sort((a, b) => b - a).forEach(d => {
+    Object.keys(DIARY[key]).map(Number).sort((a, b) => dir * (a - b)).forEach(d => {
       (DIARY[key][d].blocks || []).forEach(b => {
         let t = null, kind = null;
         if (tab === 'photo' && b.type === 'image' && okAsset(b.src)) { t = h('div', 'tile'); const i = h('img'); i.src = b.src; i.alt = ''; i.loading = 'lazy'; t.append(i); }
