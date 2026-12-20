@@ -4,7 +4,7 @@ const HUES = [340,10,40,100,150,180,205,230,260,285,310,0];
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let DIARY = {}, THEME = {cover: {}, paper: ''}, year = NOW, stack = ['s0'], fails = 0, locked = false, tab = 'photo', order = 'new';
+let DIARY = {}, THEME = {cover: {}, paper: ''}, year = NOW, stack = ['s0'], fails = 0, locked = false, tab = 'photo', order = {photo: 'new', video: 'new', link: 'new'};
 
 /* ---------- 비밀번호 복호화 (PBKDF2 → AES-GCM) ---------- */
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
@@ -171,9 +171,10 @@ function renderAlbum() {
   [['photo', '사진'], ['video', '영상'], ['link', '링크']].forEach(([t, n]) => {
     const s = h('span', t === tab ? 'on' : '', n); s.onclick = () => { tab = t; renderAlbum(); }; tabs.append(s);
   });
-  const so = h('span', 'sort', order === 'new' ? '최신순' : '오래된순'); so.onclick = () => { order = order === 'new' ? 'old' : 'new'; renderAlbum(); }; tabs.append(so);
+  const sr = $('sortrow'); sr.innerHTML = '';
+  const so = h('span', 'sort', (order[tab] === 'new' ? '최신순' : '오래된순') + ' ⇅'); so.onclick = () => { order[tab] = order[tab] === 'new' ? 'old' : 'new'; renderAlbum(); }; sr.append(so);
   grid.className = 'grid' + (tab === 'link' ? ' links' : '');
-  const dir = order === 'new' ? -1 : 1;
+  const dir = order[tab] === 'new' ? -1 : 1;
   Object.keys(DIARY).sort((a, b) => dir * (a < b ? -1 : a > b ? 1 : 0)).forEach(key => {
     const [y, m] = key.split('-').map(Number);
     Object.keys(DIARY[key]).map(Number).sort((a, b) => dir * (a - b)).forEach(d => {
